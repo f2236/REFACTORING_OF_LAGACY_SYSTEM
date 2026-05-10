@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model appointments {
+  appt_id         Int              @id
+  patient_id      Int?
+  doc_id          Int?
+  status          String?          @db.Char(1)
+  fee             Float?           @db.Float
+  discount        Float?           @db.Float
+  created_at      DateTime?        @default(now()) @db.Timestamp(0)
+  updated_at      DateTime?        @default(now()) @db.Timestamp(0)
+  appt_datetime   DateTime?        @db.DateTime(0)
+  room_number     Int?
+  building_block  String?          @db.VarChar(50)
+  appt_status_ref appt_status_ref? @relation(fields: [status], references: [status_code], onDelete: NoAction, onUpdate: NoAction, map: "fk_appt_status")
+
+  @@index([status], map: "fk_appt_status")
+}
+
+model appt_status_ref {
+  status_code  String         @id @db.Char(1)
+  description  String         @db.VarChar(50)
+  appointments appointments[]
+}
+
+model billing {
+  bill_no    String    @id @db.VarChar(50)
+  pid        Int?
+  pname      String?   @db.VarChar(255)
+  services   String?   @db.Text
+  svc_cost   Float?    @db.Float
+  tax_pct    Float?    @db.Float
+  paid       Float?    @db.Float
+  created    String?   @db.VarChar(50)
+  created_by String?   @db.VarChar(255)
+  patients   patients? @relation(fields: [pid], references: [patient_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_billing_patient")
+
+  @@index([pid], map: "fk_billing_patient")
+}
+
+model departments {
+  dept_id Int     @id
+  dept_nm String? @db.VarChar(255)
+  hod     String? @db.VarChar(255)
+  budget  Float?  @db.Float
+}
+
+model doctors {
+  doctor_id      Int     @id
+  full_name      String? @db.VarChar(255)
+  speciality     String? @db.VarChar(255)
+  contact_no     String? @db.VarChar(255)
+  join_date      String? @db.VarChar(50)
+  salary_monthly Float?  @db.Float
+  dept_id        Int?
+  is_active      String? @db.Char(1)
+}
+
+model patient_addresses {
+  address_id Int       @id @default(autoincrement())
+  patient_id Int?
+  addr1      String?   @db.VarChar(255)
+  addr2      String?   @db.VarChar(255)
+  city       String?   @db.VarChar(255)
+  patients   patients? @relation(fields: [patient_id], references: [patient_id], onDelete: NoAction, onUpdate: NoAction, map: "patient_addresses_ibfk_1")
+
+  @@index([patient_id], map: "patient_id")
+}
+
+model patient_phones {
+  phone_id     Int       @id @default(autoincrement())
+  patient_id   Int?
+  phone_number String?   @db.VarChar(255)
+  patients     patients? @relation(fields: [patient_id], references: [patient_id], onDelete: NoAction, onUpdate: NoAction, map: "patient_phones_ibfk_1")
+
+  @@index([patient_id], map: "patient_id")
+}
+
+model patients {
+  patient_id        Int                 @id
+  full_name         String?             @db.VarChar(255)
+  dob               DateTime?           @db.Date
+  sex               String?             @db.Char(1)
+  total_visits      Int?
+  billing           billing[]
+  patient_addresses patient_addresses[]
+  patient_phones    patient_phones[]
+}
